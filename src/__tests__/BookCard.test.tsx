@@ -162,6 +162,32 @@ describe('BookCard', () => {
     expect(await screen.findByText('Leyendo')).toBeInTheDocument()
   })
 
+  it('Empezar con todas las páginas pasa a completado y guarda valoración', async () => {
+    const user = userEvent.setup()
+    mockedUpdate.mockResolvedValue({
+      ...book,
+      state: BookState.COMPLETED,
+      pagesRead: 412,
+      start: 4,
+      comment: 'Muy bueno',
+    })
+    renderCard({ ...book, state: BookState.TO_READ, pagesRead: undefined, comment: undefined, start: 0 })
+
+    await user.click(screen.getByRole('button', { name: 'Empezar Dune' }))
+    const input = screen.getByLabelText('Nº de páginas leídas')
+    await user.clear(input)
+    await user.type(input, '412')
+    await user.click(screen.getByRole('radio', { name: '4 estrellas' }))
+    await user.type(screen.getByLabelText('Comentario'), 'Muy bueno')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(mockedUpdate).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({ state: BookState.COMPLETED, pagesRead: 412, start: 4, comment: 'Muy bueno' }),
+    ))
+    expect(await screen.findByText('Completado')).toBeInTheDocument()
+  })
+
   it('un libro ya leyendo no muestra el botón Empezar', () => {
     renderCard({ ...book, state: BookState.READING, pagesRead: 206 })
     expect(screen.queryByRole('button', { name: 'Empezar Dune' })).not.toBeInTheDocument()

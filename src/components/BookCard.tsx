@@ -55,19 +55,22 @@ export default function BookCard({ book, index = 0, onDelete, readOnly = false }
     }
   }
 
-  async function handleStart(pagesRead: number) {
+  async function handleStart(pagesRead: number, extras?: ProgressExtras) {
     setProgressError(null)
+    const completed = book.pages !== undefined && book.pages > 0 && pagesRead >= book.pages
     try {
       const updated = await updateBook(book.id, {
         ...bookToFormData(book),
-        state: BookState.READING,
+        state: completed ? BookState.COMPLETED : BookState.READING,
         pagesRead,
+        ...(extras ? { start: extras.start, comment: extras.comment } : {}),
       })
       setStarting(false)
       setOverride((o) => ({
         ...o,
         state: updated.state,
         pagesRead: updated.pagesRead ?? pagesRead,
+        ...(completed ? { start: updated.start, comment: updated.comment } : {}),
       }))
     } catch {
       setStarting(false)
