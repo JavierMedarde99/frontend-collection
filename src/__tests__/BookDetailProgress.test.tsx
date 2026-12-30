@@ -127,6 +127,33 @@ describe('BookDetailPage progreso', () => {
     expect(await screen.findByText(/40 \/ 412 páginas/)).toBeInTheDocument()
   })
 
+  it('Empezar a leer con todas las páginas pasa a completado', async () => {
+    const user = userEvent.setup()
+    mockedGet.mockResolvedValue({ ...readingBook, state: BookState.TO_READ, pagesRead: undefined })
+    mockedUpdate.mockResolvedValue({
+      ...readingBook,
+      state: BookState.COMPLETED,
+      pagesRead: 412,
+      start: 5,
+      comment: 'Obra maestra',
+    })
+    renderDetail()
+
+    await user.click(await screen.findByRole('button', { name: 'Empezar a leer' }))
+    const input = screen.getByLabelText('Nº de páginas leídas')
+    await user.clear(input)
+    await user.type(input, '412')
+    await user.click(screen.getByRole('radio', { name: '5 estrellas' }))
+    await user.type(screen.getByLabelText('Comentario'), 'Obra maestra')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(mockedUpdate).toHaveBeenCalledWith(
+      '1',
+      expect.objectContaining({ state: BookState.COMPLETED, pagesRead: 412, start: 5, comment: 'Obra maestra' }),
+    ))
+    expect(await screen.findByText('Completado')).toBeInTheDocument()
+  })
+
   it('un libro ya leyendo no muestra el botón Empezar a leer', async () => {
     renderDetail()
     await screen.findByText(/100 \/ 412 páginas/)

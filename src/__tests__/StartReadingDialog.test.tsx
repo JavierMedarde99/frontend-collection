@@ -42,6 +42,21 @@ describe('StartReadingDialog', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 
+  it('al llegar al total pide valoración y comentario y los devuelve', async () => {
+    const user = userEvent.setup()
+    const { onSave } = renderDialog(412)
+
+    const input = screen.getByLabelText('Nº de páginas leídas')
+    await user.clear(input)
+    await user.type(input, '412')
+    expect(screen.getByText('¡Última página! Valora el libro')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: '5 estrellas' }))
+    await user.type(screen.getByLabelText('Comentario'), 'Obra maestra')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(onSave).toHaveBeenCalledWith(412, { start: 5, comment: 'Obra maestra' })
+  })
+
   it('sin total de páginas acepta cualquier número (opción A)', async () => {
     const user = userEvent.setup()
     const { onSave } = renderDialog(undefined)

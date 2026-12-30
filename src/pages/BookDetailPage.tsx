@@ -107,19 +107,21 @@ export default function BookDetailPage() {
     }
   }
 
-  async function handleStart(pagesRead: number) {
+  async function handleStart(pagesRead: number, extras?: ProgressExtras) {
     if (!book || !id) return
     setProgressError(null)
     setSavingProgress(true)
+    const completed = book.pages !== undefined && book.pages > 0 && pagesRead >= book.pages
     try {
       const updated = await updateBook(id, {
         ...bookToFormData(book),
-        state: BookState.READING,
+        state: completed ? BookState.COMPLETED : BookState.READING,
         pagesRead,
+        ...(extras ? { start: extras.start, comment: extras.comment } : {}),
       })
       setStarting(false)
       setBook(updated)
-      notify('¡Empezando a leer!')
+      notify(completed ? '¡Libro completado!' : '¡Empezando a leer!')
     } catch (err) {
       const message = err instanceof Error ? err.message : 'No se pudo actualizar el progreso.'
       setStarting(false)
